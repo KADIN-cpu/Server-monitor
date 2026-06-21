@@ -1,0 +1,11 @@
+target/
+data/
+*.log
+*.class
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Variaveis de ambiente (segredos) - nunca versionar
+.env

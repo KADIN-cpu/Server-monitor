@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Server Monitor</title>
+<style>
+  :root {
+    --bg: #0a0e14;
+    --panel: #111824;
+    --border: #1f2a3a;
+    --accent: #00d9ff;
+    --up: #2ecc71;
+    --down: #e74c3c;
+    --unknown: #95a5a6;
+    --text: #c5d1de;
+    --muted: #6b7a8d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+    background-image: radial-gradient(circle at 20% 10%, rgba(0,217,255,0.05), transparent 40%);
+  }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  h1 { font-size: 22px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; }
+  h1 span { color: var(--text); }
+  .summary { display: flex; gap: 12px; margin-bottom: 24px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 16px 20px; flex: 1;
+  }
+  .card .num { font-size: 28px; font-weight: 700; }
+  .card .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  th { color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+  tr:last-child td { border-bottom: none; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .UP { color: var(--up); } .UP .dot { background: var(--up); box-shadow: 0 0 8px var(--up); }
+  .DOWN { color: var(--down); } .DOWN .dot { background: var(--down); box-shadow: 0 0 8px var(--down); }
+  .UNKNOWN { color: var(--unknown); } .UNKNOWN .dot { background: var(--unknown); }
+  .rt { color: var(--muted); font-variant-numeric: tabular-nums; }
+  footer { margin-top: 16px; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>SERVER <span>MONITOR</span></h1>
+    <div style="font-size:12px;color:var(--muted)">Atualiza a cada 5s</div>
+  </header>
+
+  <div class="summary">
+    <div class="card"><div class="num" id="total">0</div><div class="lbl">Total</div></div>
+    <div class="card"><div class="num" style="color:var(--up)" id="up">0</div><div class="lbl">Online</div></div>
+    <div class="card"><div class="num" style="color:var(--down)" id="down">0</div><div class="lbl">Offline</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>Servidor</th><th>Alvo</th><th>Tipo</th><th>Status</th><th>Resposta</th><th>Último check</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <footer>API REST em <code>/api/servers</code> — Console H2 em <code>/h2-console</code></footer>
+
+<script>
+async function load() {
+  try {
+    const res = await fetch('/api/servers');
+    const servers = await res.json();
+    const tbody = document.getElementById('rows');
+    let up = 0, down = 0;
+    tbody.innerHTML = servers.map(s => {
+      if (s.status === 'UP') up++;
+      if (s.status === 'DOWN') down++;
+      const rt = s.lastResponseTimeMs != null ? s.lastResponseTimeMs + ' ms' : '—';
+      const lc = s.lastCheck ? new Date(s.lastCheck).toLocaleTimeString('pt-BR') : '—';
+      return `<tr>
+        <td>${s.name}</td>
+        <td class="rt">${s.target}</td>
+        <td>${s.type}</td>
+        <td><span class="status ${s.status}"><span class="dot"></span>${s.status}</span></td>
+        <td class="rt">${rt}</td>
+        <td class="rt">${lc}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('total').textContent = servers.length;
+    document.getElementById('up').textContent = up;
+    document.getElementById('down').textContent = down;
+  } catch (e) {
+    console.error('Erro ao carregar:', e);
+  }
+}
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>
